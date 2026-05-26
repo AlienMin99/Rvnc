@@ -11,22 +11,16 @@ services:
       - "5900:5900"
       # noVNC web interface (http)
       - "6080:6080"
-      # Optional: Chromium remote debugging protocol
-      - "9222:9222"
     environment:
       # VNC settings
       - DISPLAY=:1
       - VNC_PASSWORD=vnc
-      # Chromium/Thorium settings for container stability
+      # Chromium settings
       - CHROMIUM_FLAGS=--no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run --no-default-browser-check --disable-sync
       # Network settings for offline support
       - http_proxy=
       - https_proxy=
       - NO_PROXY=localhost,127.0.0.1
-      # Chromium offline/cache settings
-      - GOOGLE_API_KEY=disabled
-      - GOOGLE_DEFAULT_CLIENT_ID=disabled
-      - GOOGLE_DEFAULT_CLIENT_SECRET=disabled
     volumes:
       # Persist browser profile/cache
       - thorium-data:/root/.config/chromium

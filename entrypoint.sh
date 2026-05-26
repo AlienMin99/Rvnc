@@ -108,52 +108,42 @@ sleep 2
 echo "⏳ Final initialization checks..."
 sleep 4
 
-# Launch Thorium/Chromium Browser as a windowed application
-echo "🌍 Starting Thorium Browser..."
+# Launch Chromium Browser
+echo "🌍 Starting Chromium Browser..."
 
-# Use a wrapper script to ensure browser runs with proper X11 decorations
-cat > /tmp/launch_browser.sh << 'BROWSER_EOF'
-#!/bin/bash
 export DISPLAY=:1
 export HOME=/root
-sleep 1
 
+# Start Chromium with proper flags
 CHROMIUM_FLAGS="--new-window \
     --no-sandbox \
     --disable-gpu \
     --disable-dev-shm-usage \
-    --remote-debugging-port=9222 \
     --no-first-run \
     --no-default-browser-check \
     --disable-sync \
-    --disable-default-apps \
-    --disable-component-extensions-with-background-pages \
-    --disable-pings \
-    --disable-hang-monitor \
-    --disable-prompt-on-repost \
-    --no-service-autorun \
-    --disable-background-networking \
-    --disable-client-side-phishing-detection \
-    --disable-popup-blocking \
-    --disable-preconnect \
-    --disable-extensions \
-    --disable-plugins \
-    --enable-features=NetworkService,NetworkServiceInProcess \
     about:blank"
 
-# Execute browser with proper window management
-exec chromium-browser $CHROMIUM_FLAGS 2>&1 | tee -a /tmp/chromium.log
-BROWSER_EOF
-
-chmod +x /tmp/launch_browser.sh
-
-# Start browser launcher in background
-(/tmp/launch_browser.sh &) > /dev/null 2>&1
+# Start Chromium directly
+/usr/bin/chromium $CHROMIUM_FLAGS 2>&1 | tee -a /tmp/chromium.log &
 BROWSER_PID=$!
 echo "   Chromium Browser PID: $BROWSER_PID"
+echo "✓ Chromium started"
 
-# Give browser time to initialize
-sleep 3
+# Wait for browser to start
+echo "⏳ Waiting for browser to initialize..."
+for i in {1..20}; do
+    if ps -p $BROWSER_PID > /dev/null 2>&1; then
+        echo "✓ Browser is running"
+        break
+    fi
+    if [ $i -eq 20 ]; then
+        echo "⚠️  Browser startup timeout, continuing anyway..."
+    fi
+    sleep 1
+done
+
+sleep 2
 
 # Keep running
 echo ""
@@ -162,11 +152,13 @@ echo "📍 VNC Connection Details:"
 echo "   - Server: localhost:5900"
 echo "   - Password: vnc"
 echo "🌐 Web Browser: http://localhost:6080/vnc.html"
-echo "🔧 Chromium Remote Debug: http://localhost:9222"
-echo "💡 Desktop Application: Right-click on desktop for menu or click Thorium icon"
+echo "🔥 Chromium Browser: Running in VNC desktop"
+echo "💡 Desktop Application: Right-click on desktop for menu"
 echo ""
 echo "🔍 Process Status:"
 ps aux | grep -E "[X]vfb|[o]penbox|[x]11vnc|[w]ebsockify|[c]hromium" || true
+echo ""
+echo "⏸️  Monitoring processes... (Press Ctrl+C to stop)"
 echo ""
 
 # Keep the container alive and monitor processes
@@ -200,6 +192,15 @@ while true; do
         echo "⚠️  x11vnc died, restarting..."
         x11vnc -display :1 -forever -shared -nopw -rfbport 5900 -geometry 1280x960 -rfbauth /root/.vnc/passwd -desktop "Thorium Browser" 2>&1 &
         VNC_X11VNC_PID=$!
+    fi
+    
+    if ! ps -p $BROWSER_PID > /dev/null 2>&1; then
+        echo "⚠️  Browser died, restarting..."
+        export DISPLAY=:1
+        CHROMIUM_FLAGS="--new-window --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run --no-default-browser-check --disable-sync about:blank"
+        /usr/bin/chromium $CHROMIUM_FLAGS 2>&1 | tee -a /tmp/chromium.log &
+        BROWSER_PID=$!
+        echo "   Browser restarted with PID: $BROWSER_PID"
     fi
     
     sleep 10

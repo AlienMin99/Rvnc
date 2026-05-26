@@ -1,5 +1,5 @@
-# Lightweight Linux VNC with Thorium Browser - Using Ubuntu for stability
-FROM ubuntu:24.04
+# Lightweight Debian VNC with Chromium Browser
+FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=UTC
@@ -8,36 +8,28 @@ ENV TZ=UTC
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # Core X11 and VNC components
     xvfb \
-    tightvncserver \
     x11vnc \
     novnc \
     websockify \
+    tightvncserver \
     # Window manager
     openbox \
-    # Required for audio
-    pulseaudio \
-    libasound2t64 \
-    alsa-utils \
-    # Browser and its dependencies
-    chromium-browser \
+    # Browser - Chromium from Debian repo (not snap)
+    chromium \
     # Essential utilities
-    fonts-liberation \
     ca-certificates \
     curl \
     wget \
     git \
-    netstat-nat \
     net-tools \
     # X11 utilities
     x11-utils \
     x11-xserver-utils \
-    xserver-xorg-core \
     # Network and system tools
     dbus \
     dbus-x11 \
-    net-tools \
     iputils-ping \
-    # C libraries for browser stability
+    # C libraries
     libc6 \
     libstdc++6 \
     # Cleanup
